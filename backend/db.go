@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"net/http"
 	"os"
 	"time"
 
@@ -11,7 +12,14 @@ import (
 
 var db *pgxpool.Pool // nil, пока база не подключена
 
-// подключается к PostgreSQL по строке из DATABASE_URL
+func requireDB(w http.ResponseWriter) bool {
+	if db == nil {
+		writeError(w, http.StatusServiceUnavailable, "db_unavailable", "database is not connected")
+		return false
+	}
+	return true
+}
+
 func connectDB() {
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
@@ -29,8 +37,9 @@ func connectDB() {
 	}
 	if err := pool.Ping(ctx); err != nil {
 		log.Printf("database connection failed: %v", err)
-	} else {
-		log.Println("database connection successful")
+		pool.Close()
+		return
 	}
+	log.Println("database connection successful")
 	db = pool
 }

@@ -10,9 +10,6 @@ database/
 ├── migrations/
 │   ├── 001_groups.sql   таблица groups
 │   ├── 002_users.sql    таблица users (внешний ключ на groups)
-│   ├── 003_create_schedule_cache.sql   кэш расписания
-│   ├── 004_create_tasks.sql            задачи
-│   └── 005_create_notes.sql            заметки + полнотекстовый поиск
 └── README.md
 ```
 

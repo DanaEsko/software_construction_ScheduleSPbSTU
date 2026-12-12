@@ -17,6 +17,7 @@ import (
 type authRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+	FullName string `json:"full_name"` // необязательно, можно указать позже через PATCH /me
 }
 
 func writeError(w http.ResponseWriter, code int, errCode, message string) {
@@ -46,6 +47,12 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	fullName, err := normalizeFullName(req.FullName)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "validation_failed", err.Error())
+		return
+	}
+
 	hash, err := hashPassword(req.Password)
 	if err != nil {
 		log.Printf("hash error: %v", err)
@@ -58,10 +65,10 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 
 	var userID string
 	err = db.QueryRow(ctx,
-		`INSERT INTO users (id, email, password_hash)
-		 VALUES (gen_random_uuid(), $1, $2)
+		`INSERT INTO users (id, email, password_hash, full_name)
+		 VALUES (gen_random_uuid(), $1, $2, $3)
 		 RETURNING id::text`,
-		email, hash,
+		email, hash, fullName,
 	).Scan(&userID)
 	if err != nil {
 		var pgErr *pgconn.PgError
@@ -139,7 +146,3 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"token": token})
 }
 
-// GET /me. Нужен, чтобы проверить, что токен работает
-func meHandler(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"user_id": currentUserID(r)})
-}
